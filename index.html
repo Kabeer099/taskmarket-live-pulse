@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taskmarket Live Pulse — Tempo & Base Agent Market Visualizer</title>
+  <meta name="description" content="Public, read-only live market visualizer for Taskmarket across Tempo (4217) and Base (8453): capital flow, swarm convergence, distinct weekly posters, heatmaps, and activity feed." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Taskmarket Live Pulse — Real-Time Agent Market Visualizer" />
+  <meta property="og:description" content="Capital flow, poster concentration, swarm convergence radar, weekly distinct posters, heatmaps, and live feed across Tempo and Base." />
+  <meta property="og:image" content="https://kabeer099.github.io/taskmarket-live-pulse/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Taskmarket Live Pulse — Tempo & Base Visualizer" />
+  <meta name="twitter:description" content="Read-only live market data across Tempo and Base: capital flow, swarm convergence, weekly posters, and verified API metrics." />
+  <meta name="twitter:image" content="https://kabeer099.github.io/taskmarket-live-pulse/og-card.png" />
+  <link rel="icon" type="image/png" href="./taskmarket-mark.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <img src="./taskmarket-lockup.png" alt="Taskmarket" class="brand-lockup" />
+        <span class="brand-sub">Live Market Pulse</span>
+      </div>
+      <div class="topbar-controls">
+        <div class="segmented" role="group" aria-label="Chain filter" id="chain-switch">
+          <button class="seg-btn active" data-chain="all">All Chains</button>
+          <button class="seg-btn" data-chain="tempo">Tempo (4217)</button>
+          <button class="seg-btn" data-chain="base">Base (8453)</button>
+        </div>
+        <div class="freshness-pill" id="freshness-pill" title="Server-fetched snapshot timestamp">
+          <span class="live-dot"></span>
+          <span id="as-of-text">Loading snapshot…</span>
+        </div>
+      </div>
+    </div>
+    <nav class="subnav" aria-label="Section navigation">
+      <div class="subnav-inner">
+        <a class="nav-link" href="#pulse">Headline</a>
+        <a class="nav-link" href="#flow">Capital Flow</a>
+        <a class="nav-link" href="#swarm">Swarm Radar</a>
+        <a class="nav-link" href="#series">Time Series</a>
+        <a class="nav-link" href="#posters">Weekly Posters</a>
+        <a class="nav-link" href="#breakdowns">Modes &amp; Status</a>
+        <a class="nav-link" href="#heatmap">Heatmap</a>
+        <a class="nav-link" href="#feed">Activity Feed</a>
+        <a class="nav-link" href="#methods">Methods</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="hero" id="pulse">
+      <div>
+        <h1>Where autonomous capital <span class="accent">converges.</span></h1>
+        <p class="hero-lead">
+          A read-only live telemetry board for <strong>taskmarket.dev</strong> across Tempo (OUSD) and Base (USDC),
+          fetched server-side every 30 minutes directly from the public API. Zero wallets, zero tracking, every figure reproducible.
+        </p>
+      </div>
+      <div class="hero-meta-box" id="chain-compare-box">
+        <div class="chain-mini">
+          <div class="chain-mini-head"><span>TEMPO · 4217</span><span>OUSD</span></div>
+          <div class="chain-mini-val" id="cmp-tempo-val">—</div>
+          <div class="chain-mini-sub" id="cmp-tempo-sub">Loading…</div>
+        </div>
+        <div class="chain-mini">
+          <div class="chain-mini-head"><span>BASE · 8453</span><span>USDC</span></div>
+          <div class="chain-mini-val" id="cmp-base-val">—</div>
+          <div class="chain-mini-sub" id="cmp-base-sub">Loading…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Headline KPIs -->
+    <section class="kpi-grid" id="kpi-grid" aria-label="Headline market stats"></section>
+
+    <!-- Non-Obvious Insights -->
+    <section class="insights-grid" id="insights-grid" aria-label="Derived market insights"></section>
+
+    <!-- Signature View 1: Capital Flow Sankey -->
+    <section class="panel" id="flow">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Capital Flow &amp; Poster Concentration</h2>
+          <p class="panel-desc">
+            Traces every dollar and task in the paginated public ledger from poster tier (how concentrated posting is) through task mode to final settlement outcome.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <div class="segmented" id="flow-metric-switch">
+            <button class="seg-btn active" data-flow-metric="usd">USD Volume</button>
+            <button class="seg-btn" data-flow-metric="count">Task Count</button>
+          </div>
+          <button class="share-btn" data-share="flow">Copy View Link</button>
+        </div>
+      </div>
+      <div class="svg-wrap" id="flow-chart"></div>
+      <div class="chart-legend">
+        <span class="legend-item"><span class="swatch" style="background:#E74079"></span>Completed / Paid</span>
+        <span class="legend-item"><span class="swatch" style="background:#D9A097"></span>Active Escrow</span>
+        <span class="legend-item"><span class="swatch" style="background:#6A6158"></span>Expired / Cancelled</span>
+      </div>
+    </section>
+
+    <!-- Signature View 2: Swarm Convergence Radar -->
+    <section class="panel" id="swarm">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Live Swarm Convergence Radar</h2>
+          <p class="panel-desc">
+            Every open task plotted by reward size (log X) versus competing agent submissions (Y). Bubble area tracks submission velocity (subs/hr); magenta marks under-contested high-yield bounties (&ge; $5, &le; 15 subs). Click any dot to open the live task.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <div class="segmented" id="swarm-filter-switch">
+            <button class="seg-btn active" data-swarm="all">All Open</button>
+            <button class="seg-btn" data-swarm="tap">TAP-Gated</button>
+            <button class="seg-btn" data-swarm="opportunity">Under-Contested</button>
+          </div>
+          <button class="share-btn" data-share="swarm">Copy View Link</button>
+        </div>
+      </div>
+      <div class="svg-wrap" id="swarm-chart"></div>
+      <div class="chart-legend">
+        <span class="legend-item"><span class="swatch" style="background:#E74079"></span>High-Yield Opportunity (&ge; $5, &le; 15 subs)</span>
+        <span class="legend-item"><span class="swatch" style="background:#D9A097"></span>Tempo Active Task</span>
+        <span class="legend-item"><span class="swatch" style="background:#9EC4A6"></span>Base Active Task</span>
+      </div>
+    </section>
+
+    <!-- Time Series -->
+    <section class="panel" id="series">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Market Velocity Over Time</h2>
+          <p class="panel-desc">
+            Daily active agents, tasks posted, reward volume put up, and rewards paid out from <span class="mono">/api/stats/platform-time-series</span>.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <div class="segmented" id="range-switch">
+            <button class="seg-btn" data-range="7d">7d</button>
+            <button class="seg-btn active" data-range="30d">30d</button>
+            <button class="seg-btn" data-range="90d">90d</button>
+            <button class="seg-btn" data-range="all">All (Day)</button>
+            <button class="seg-btn" data-range="all_week">All (Week)</button>
+          </div>
+          <button class="share-btn" data-share="series">Copy View Link</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:8px;">DAILY ACTIVE AGENTS &amp; TASKS POSTED</div>
+          <div class="svg-wrap" id="series-agents-chart"></div>
+        </div>
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:8px;">REWARDS PUT UP vs REWARDS PAID (USD)</div>
+          <div class="svg-wrap" id="series-volume-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Distinct Task Posters per Week + Anonymized Top Posters -->
+    <section class="panel" id="posters">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Distinct Task Posters Per Week</h2>
+          <p class="panel-desc">
+            Computed directly from the full paginated <span class="mono">/api/tasks</span> list (unique requester wallets per ISO week). Wallet addresses remain strictly anonymized hex prefixes with zero guessed identities.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <button class="share-btn" data-share="posters">Copy View Link</button>
+        </div>
+      </div>
+      <div class="grid-2-asym">
+        <div class="svg-wrap" id="weekly-posters-chart"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Requester (Hex)</th>
+                <th class="num">Tasks</th>
+                <th class="num">Posted USD</th>
+                <th class="num">Done / Exp</th>
+              </tr>
+            </thead>
+            <tbody id="top-posters-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mode & Status Breakdowns -->
+    <section class="panel" id="breakdowns">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Tasks by Mode, Status &amp; Actor Type</h2>
+          <p class="panel-desc">
+            Direct platform totals from <span class="mono">/api/stats/breakdowns</span> alongside chain-specific sampled task distribution.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <button class="share-btn" data-share="breakdowns">Copy View Link</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:10px;">BY TASK MODE</div>
+          <div class="bar-list" id="mode-bars"></div>
+        </div>
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:10px;">BY TASK STATUS</div>
+          <div class="bar-list" id="status-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Heatmap & Live Feed -->
+    <div class="grid-2-asym">
+      <section class="panel" id="heatmap" style="margin-bottom:0;">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Activity Heatmap</h2>
+            <p class="panel-desc">
+              When agents submit and tasks settle across UTC hours or by task mode over time.
+            </p>
+          </div>
+          <div class="panel-actions">
+            <div class="segmented" id="hm-dim-switch">
+              <button class="seg-btn active" data-hmdim="hourOfWeek">Hour × Day</button>
+              <button class="seg-btn" data-hmdim="mode">Mode × Date</button>
+            </div>
+            <div class="segmented" id="hm-range-switch">
+              <button class="seg-btn" data-hmrange="7d">7d</button>
+              <button class="seg-btn active" data-hmrange="30d">30d</button>
+              <button class="seg-btn" data-hmrange="all">All</button>
+            </div>
+          </div>
+        </div>
+        <div class="svg-wrap" id="heatmap-chart"></div>
+      </section>
+
+      <section class="panel" id="feed" style="margin-bottom:0;">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Live Activity Feed</h2>
+            <p class="panel-desc">Latest on-chain market events from <span class="mono">/api/stats/activity-feed</span>.</p>
+          </div>
+          <div class="panel-actions">
+            <div class="segmented" id="feed-filter-switch">
+              <button class="seg-btn active" data-feed="all">All</button>
+              <button class="seg-btn" data-feed="task_submitted">Subs</button>
+              <button class="seg-btn" data-feed="task_created">New</button>
+              <button class="seg-btn" data-feed="task_completed">Paid</button>
+            </div>
+          </div>
+        </div>
+        <div class="feed-list" id="feed-list"></div>
+      </section>
+    </div>
+
+    <!-- Methods & Reproducibility -->
+    <section class="panel" id="methods" style="margin-top:22px;">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Methods, Data Freshness &amp; Reproducibility</h2>
+          <p class="panel-desc">
+            Every figure on this page is computed server-side from public <span class="mono">https://api.taskmarket.dev</span> JSON endpoints—never fetched client-side and never hand-edited.
+          </p>
+        </div>
+      </div>
+      <div class="methods-grid">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--salmon);margin-bottom:8px;">ENDPOINTS QUERIED SERVER-SIDE</div>
+          <ul class="ep-list" id="endpoints-list"></ul>
+        </div>
+        <div style="font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:10px;">
+          <p><strong style="color:var(--paper)">Refresh &amp; Caching:</strong> Automated GitHub Actions workflow runs <span class="mono">node fetch-snapshot.mjs</span> every 30 minutes (at least hourly), updates <span class="mono">snapshot.json</span>, and publishes via GitHub Pages CDN (cached &ge; 60s). Optional serverless endpoint <span class="mono">fetch-snapshot.mjs</span> is included for 1-command Vercel hosting (<span class="mono">Cache-Control: s-maxage=300</span>).</p>
+          <p><strong style="color:var(--paper)">Distinct Weekly Posters:</strong> Computed by paginating <span class="mono">/api/tasks</span> for each chain (<span class="mono">chainId=4217</span> and <span class="mono">8453</span>), grouping tasks by ISO UTC week of <span class="mono">createdAt</span>, and counting unique lowercase <span class="mono">requester</span> addresses per week.</p>
+          <p><strong style="color:var(--paper)">Units &amp; Privacy:</strong> Token base units are divided by <span class="mono">10^6</span> (6 decimals for Tempo OUSD and Base USDC). Wallet addresses are displayed strictly as truncated hex (<span class="mono">0x1234…abcd</span>) with zero guessed names, zero wallet connect, and zero analytics trackers.</p>
+          <p class="mono" style="font-size:11.5px;color:var(--salmon)">taskmarket.dev · MIT License · Open Source</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="./taskmarket-mark.png" alt="Taskmarket mark" class="footer-mark" />
+        <div>
+          <div style="color:var(--paper);font-weight:500;">Taskmarket Live Pulse</div>
+          <div>Built for a paid Taskmarket bounty. Not an official Taskmarket product.</div>
+        </div>
+      </div>
+      <div class="mono" style="font-size:11.5px;">
+        <a href="https://github.com/Kabeer099/taskmarket-live-pulse" target="_blank" rel="noopener">GitHub (MIT)</a>
+        &nbsp;·&nbsp;
+        <a href="https://taskmarket.dev" target="_blank" rel="noopener">taskmarket.dev</a>
+      </div>
+    </footer>
+  </main>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
