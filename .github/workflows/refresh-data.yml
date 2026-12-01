@@ -1,0 +1,51 @@
+name: Refresh Taskmarket Snapshot
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure Brand Kit fonts, mark, lockup & OG share card exist
+        run: |
+          BASE="https://gist.githubusercontent.com/ponderingdemocritus/05b7371bb286ab09c9f3f26bc2af9636/raw/af55554d77b0627ff96b52a82a2f3b94b9cab387"
+          for f in taskmarket-lockup.png taskmarket-mark.png DepartureMono-Regular.woff2 InstrumentSerif-Regular.ttf InstrumentSerif-Italic.ttf InterTight-Variable.ttf font-license-departure-mono.OFL.txt font-license-instrument-serif.OFL.txt font-license-inter-tight.OFL.txt; do
+            if [ ! -f "$f" ]; then
+              curl -fsSL "$BASE/$f" -o "$f"
+            fi
+          done
+          if [ ! -f "og-card.png" ]; then
+            curl -fsSL "$BASE/taskmarket-og-1200x630.png" -o "og-card.png"
+          fi
+
+      - name: Fetch live Taskmarket API snapshot (Tempo + Base)
+        run: node fetch-snapshot.mjs
+
+      - name: Render updated live OG share card
+        run: node render-og.mjs || true
+
+      - name: Commit updated snapshot and assets if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshot.json taskmarket-lockup.png taskmarket-mark.png og-card.png DepartureMono-Regular.woff2 InstrumentSerif-Regular.ttf InstrumentSerif-Italic.ttf InterTight-Variable.ttf font-license-*.OFL.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): refresh live Taskmarket snapshot"
+            git push
+          else
+            echo "Snapshot unchanged"
+          fi
